@@ -1,0 +1,95 @@
+DCGM existing waitCycles MUSA execution evidence
+================================================
+
+Source and bounded scope
+------------------------
+Required original base: 72fa3feaa67d716a75323a8f47c34ff3ee73f824
+Initial HEAD: 72fa3feaa67d716a75323a8f47c34ff3ee73f824
+Kernel source: dcgmproftester/DcgmProfTesterKernels.cu
+Executed symbol/path: waitCycles -> wait<TIMER_CLOCK64> ->
+  readTimer<TIMER_CLOCK64> -> clock64; original getFlatIdx output indexing
+No replacement diagnostic kernel is present; only the existing waitCycles symbol is built.
+DcgmProfTesterKernels.ptx is unchanged from the required base.
+
+Image and host
+--------------
+CONTAINER_IMAGE_REF=MUSA 5.3.0 container
+CONTAINER_BASE_IMAGE=<MUSA_5.3.0_BASE_IMAGE>
+OS=Ubuntu 22.04.3 LTS (Jammy Jellyfish)
+kernel=Linux 5.15.0-105-generic x86_64
+
+Detected compiler, toolkit, runtime, and device
+-----------------------------------------------
+Command: /usr/local/musa/bin/mcc --version
+  clang version 14.0.0 (mtcc)
+  mcc version 5.3.0
+Command: /usr/local/musa/bin/mcc_version
+  version=5.3.0, branch=release_musa_5.3.0,
+  commit=e828e4b456ccca9b539e5bd0b74c25528e239236
+Command: /usr/local/musa/bin/musa_toolkits_version
+  version=5.3.0, commit=e301e8d784a2a410ddaebff083634d879497b48b
+Command: /usr/local/musa/bin/musa_runtime_version
+  version=5.2.0, commit=e239201bac269f414d6a46ead0ce1f6968084960
+Harness/runtime detection:
+  MTHREADS_VISIBLE_DEVICES=4; physical device 4 maps to logical device 0
+  visible_count=1; name=MTT S5000; compute_capability=3.1
+  driver_version=50300; runtime_version=50200
+Command: MTHREADS_VISIBLE_DEVICES=4 /usr/local/musa/bin/musaInfo
+  device#0; Name=MTT S5000; Driver Version=5.3; Runtime Version=5.2
+  compute capability=3.1; pciBusID=0x9a; multiProcessorCount=56;
+  totalGlobalMem=79.91 GB
+
+Exact successful commands
+-------------------------
+1. export PATH=/usr/local/musa/bin:$PATH; cmake -S dcgmproftester/musa -B build/dcgmproftester-wait-cycles-musa -G Ninja -DCMAKE_BUILD_TYPE=Release -DMUSA_TOOLKIT_ROOT_DIR=/usr/local/musa -DMUSA_VERBOSE_BUILD=ON
+   exit=0; CMake selected /usr/local/musa/bin/mcc and architecture mp_31.
+
+2. cmake --build build/dcgmproftester-wait-cycles-musa --verbose
+   exit=0; verbose output compiled both DcgmProfTesterKernels.cu and the host
+   harness with /usr/local/musa/bin/mcc -x musa --offload-arch=mp_31, then
+   linked dcgmproftester_wait_cycles_musa against libmusart.
+
+3. /usr/local/musa/bin/mcc --offload-arch=mp_31 -x musa -I/usr/local/musa/include -I/workspace/dcgmproftester -DDCGM_USE_MUSA=1 /workspace/dcgmproftester/DcgmProfTesterKernels.cu /workspace/dcgmproftester/DcgmProfTesterMusaWaitCyclesHarness.cu -L/usr/local/musa/lib -lmusart -Wl,-rpath,/usr/local/musa/lib -o /workspace/build/manual/dcgmproftester_wait_cycles_musa
+   exit=0; independent direct MCC build of the same production kernel path.
+
+4. MTHREADS_VISIBLE_DEVICES=4 OMP_NUM_THREADS=2 ./build/dcgmproftester-wait-cycles-musa/dcgmproftester_wait_cycles_musa
+   exit=0; exact output follows:
+
+runtime=MUSA visible_devices=4 physical_device_for_logical_0=4 logical_device=0 visible_count=1 name=MTT S5000 compute_capability=3.1 driver_version=50300 runtime_version=50200
+kernel=waitCycles path=wait<TIMER_CLOCK64> readTimer<TIMER_CLOCK64> clock64 getFlatIdx=threadIdx.x+blockDim.x*blockIdx.x oracle=independent_cpu waitingTime=waitInCycles guard=0xd1a6e5eed0c0a11a
+case count=0 block_threads=1 grid_blocks=0 waitInCycles=0 launch=skipped_zero_work mismatches=0 leading_guard_bad=0 trailing_guard_bad=0 result=PASS
+case count=1 block_threads=1 grid_blocks=1 waitInCycles=0 launch=waitCycles mismatches=0 leading_guard_bad=0 trailing_guard_bad=0 result=PASS
+case count=1 block_threads=1 grid_blocks=1 waitInCycles=1 launch=waitCycles mismatches=0 leading_guard_bad=0 trailing_guard_bad=0 result=PASS
+case count=1 block_threads=1 grid_blocks=1 waitInCycles=17 launch=waitCycles mismatches=0 leading_guard_bad=0 trailing_guard_bad=0 result=PASS
+case count=1 block_threads=1 grid_blocks=1 waitInCycles=100000 launch=waitCycles mismatches=0 leading_guard_bad=0 trailing_guard_bad=0 result=PASS
+case count=31 block_threads=31 grid_blocks=1 waitInCycles=0 launch=waitCycles mismatches=0 leading_guard_bad=0 trailing_guard_bad=0 result=PASS
+case count=31 block_threads=31 grid_blocks=1 waitInCycles=1 launch=waitCycles mismatches=0 leading_guard_bad=0 trailing_guard_bad=0 result=PASS
+case count=31 block_threads=31 grid_blocks=1 waitInCycles=17 launch=waitCycles mismatches=0 leading_guard_bad=0 trailing_guard_bad=0 result=PASS
+case count=31 block_threads=31 grid_blocks=1 waitInCycles=100000 launch=waitCycles mismatches=0 leading_guard_bad=0 trailing_guard_bad=0 result=PASS
+case count=32 block_threads=32 grid_blocks=1 waitInCycles=0 launch=waitCycles mismatches=0 leading_guard_bad=0 trailing_guard_bad=0 result=PASS
+case count=32 block_threads=32 grid_blocks=1 waitInCycles=1 launch=waitCycles mismatches=0 leading_guard_bad=0 trailing_guard_bad=0 result=PASS
+case count=32 block_threads=32 grid_blocks=1 waitInCycles=17 launch=waitCycles mismatches=0 leading_guard_bad=0 trailing_guard_bad=0 result=PASS
+case count=32 block_threads=32 grid_blocks=1 waitInCycles=100000 launch=waitCycles mismatches=0 leading_guard_bad=0 trailing_guard_bad=0 result=PASS
+case count=33 block_threads=33 grid_blocks=1 waitInCycles=0 launch=waitCycles mismatches=0 leading_guard_bad=0 trailing_guard_bad=0 result=PASS
+case count=33 block_threads=33 grid_blocks=1 waitInCycles=1 launch=waitCycles mismatches=0 leading_guard_bad=0 trailing_guard_bad=0 result=PASS
+case count=33 block_threads=33 grid_blocks=1 waitInCycles=17 launch=waitCycles mismatches=0 leading_guard_bad=0 trailing_guard_bad=0 result=PASS
+case count=33 block_threads=33 grid_blocks=1 waitInCycles=100000 launch=waitCycles mismatches=0 leading_guard_bad=0 trailing_guard_bad=0 result=PASS
+case count=257 block_threads=1 grid_blocks=257 waitInCycles=0 launch=waitCycles mismatches=0 leading_guard_bad=0 trailing_guard_bad=0 result=PASS
+case count=257 block_threads=1 grid_blocks=257 waitInCycles=1 launch=waitCycles mismatches=0 leading_guard_bad=0 trailing_guard_bad=0 result=PASS
+case count=257 block_threads=1 grid_blocks=257 waitInCycles=17 launch=waitCycles mismatches=0 leading_guard_bad=0 trailing_guard_bad=0 result=PASS
+case count=257 block_threads=1 grid_blocks=257 waitInCycles=100000 launch=waitCycles mismatches=0 leading_guard_bad=0 trailing_guard_bad=0 result=PASS
+summary=PASS cases=21 cpu_oracle=PASS guard_checks=PASS
+
+5. env -u MTHREADS_VISIBLE_DEVICES OMP_NUM_THREADS=2 ./build/dcgmproftester-wait-cycles-musa/dcgmproftester_wait_cycles_musa; test $? -eq 2
+   exit=0 for the asserted shell check; harness exit=2 with exact output:
+   MTHREADS_VISIBLE_DEVICES must be set; refusing an unscoped GPU run
+
+Outcome and excluded scope
+--------------------------
+PASS: MCC mp_31 build, allocated MUSA execution, all 21 independent CPU-oracle
+checks, all leading/trailing sentinel checks, zero-work handling, and fail-closed
+visibility check passed. This is a GPU result; the harness has no CPU fallback.
+
+Explicitly excluded: NVML, hostengine, CUPTI, NVLink, NCCL, full NVVS/plugin
+packaging, MUSA TIMER_GLOBAL/waitNs (no faithful globaltimer mapping is claimed),
+and performance calibration.

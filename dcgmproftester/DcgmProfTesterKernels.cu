@@ -14,7 +14,11 @@
  * limitations under the License.
  */
 #include <stdint.h>
+#if defined(__MUSA__) || defined(__MUSACC__)
+#include <musa_fp16.h>
+#else
 #include <cuda_fp16.h>
+#endif
 
 #if 0
 __device__ __inline__ uint32_t __numSmspPerSm()
@@ -52,12 +56,15 @@ uint32_t getFlatIdx()
     return threadIdx.x + blockDim.x * blockIdx.x;
 }
 
+#if !defined(__MUSA__) && !defined(__MUSACC__)
+// MCC/MUSA does not provide a faithful equivalent of CUDA PTX globaltimer.
 __device__ inline uint64_t __globaltimer()
 {
     uint64_t globaltime;
     asm volatile("mov.u64 %0, %%globaltimer;" : "=l"(globaltime) );
     return globaltime;
 }
+#endif
 
 // =============================================================================
 #if 0
@@ -110,11 +117,13 @@ __device__ uint64_t readTimer()
     return (uint64_t)clock64();
 }
 
+#if !defined(__MUSA__) && !defined(__MUSACC__)
 template<>
 __device__ uint64_t readTimer<TIMER_GLOBAL>()
 {
     return __globaltimer();
 }
+#endif
 
 /** This kernel waits the same amount of time/cycles for all SMSPs
  */
@@ -215,6 +224,7 @@ __global__ void waitSmspCycles(uint64_t* d_A, uint32_t waitInCycles)
 }
 #endif
 
+#if !defined(__MUSA__) && !defined(__MUSACC__)
 // -- Nanoseconds
 
 extern "C"
@@ -304,3 +314,4 @@ __global__ void doWorkloadFP16(__half *pretendSideEffect, uint64_t runForNs)
         *pretendSideEffect = dummyValue;
     }
 }
+#endif

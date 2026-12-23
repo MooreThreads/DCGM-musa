@@ -12,5 +12,6 @@ __pycache__
 .run/
 rust/target/
 rust/update/
+/build/
 **/*.swp
 venv/
